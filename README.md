@@ -9,7 +9,9 @@ Two report templates for space science and engineering, and a small renderer tha
 
 ![Interactive report](docs/report.png)
 
-![Printable summary](docs/results.png)
+![Printable summary, first page](docs/results%201.png)
+
+![Printable summary, second page](docs/results%202.png)
 
 The examples fit a model of the Io plasma torus to electron densities. The densities are synthetic: they show the layout, not the real torus.
 

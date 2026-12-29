@@ -6,6 +6,7 @@ abstract: "Two HTML templates and a small renderer that turn results given as JS
 authors:
   - family-names: Vinci
     given-names: Giuliano
+	orcid: "https://orcid.org/0009-0007-7203-1112"
 version: 1.0.0
 license: MIT
 repository-code: "https://github.com/Giuliano-Vinci/space-report-templates"
