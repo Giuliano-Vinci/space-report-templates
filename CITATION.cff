@@ -8,6 +8,7 @@ authors:
     given-names: Giuliano
     orcid: "https://orcid.org/0009-0007-7203-1112"
 version: 1.0.0
+doi: 10.5281/zenodo.25754645
 license: MIT
 repository-code: "https://github.com/Giuliano-Vinci/space-report-templates"
 keywords:
