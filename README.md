@@ -1,5 +1,7 @@
 # space-report-templates
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25754645.svg)](https://doi.org/10.5281/zenodo.25754645)
+
 Two report templates for space science and engineering, and a small renderer that fills them from JSON.
 
 | Template | What it is |
