@@ -1,0 +1,155 @@
+<!doctype html>
+<!-- {#
+Interactive report template
+
+SPDX-License-Identifier: MIT-0
+Copyright (c) 2026 Giuliano Vinci
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+USAGE
+  Open this file in a browser to preview the empty layout, or render it with render.py, or call Jinja2 yourself:
+
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader("templates"), autoescape=True, undefined=jinja2.StrictUndefined)
+    page = env.get_template("report.html").render(**context)
+
+  Block tags sit inside HTML comments, so the raw file stays valid HTML.
+  This comment is a Jinja2 comment: it does not appear in rendered reports.
+
+CONTEXT, checked by schema/report.schema.json
+  lang, title, subtitle   text; lang is a code such as "en"
+  badge                   None, or {text, kind}; kind is "ok" (green) or "no" (red)
+  sections                [{title, blocks}]; each section has its entry in the bar at the top
+  blocks, by type:
+    tiles                 {items: [{label, value, note}]}
+    facts                 {items: [{label, value}]}
+    list                  {title, items: [text]}
+    figure                {figure: {data, layout}}, a Plotly figure
+    table                 {title, collapsed, columns: [{label, align}], rows: [{cells: [{text, shade}]}]}
+                          title may be None; collapsed is None (always open), or True or False (a card that opens and closes);
+                          align is "left" or "right"; shade is "", "lo", "mid" or "hi"; render.py also takes a cell as plain text
+#} -->
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }}</title>
+<!-- {# For a report that works offline, replace this tag with the library inline and keep its MIT licence banner. #} -->
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@4.1.1/plotly.min.js"></script>
+<style>
+:root{--fg:#1c2330;--muted:#5d6878;--line:#e2e6ec;--bg:#f5f6f8;--card:#fff;--accent:#2563eb}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg)}
+header{background:#1c2330;color:#fff;padding:20px 32px}
+header h1{margin:0;font-size:22px;font-weight:600}
+header .sub{color:#aeb8c8;font-size:13px;margin-top:2px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;margin-left:12px;vertical-align:3px}
+.ok{background:#c7f0d6;color:#14532d}.no{background:#fdd;color:#7f1d1d}
+nav{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:0 24px;display:flex;overflow-x:auto}
+nav a{padding:10px 14px;color:var(--muted);text-decoration:none;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent}
+nav a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:1440px;margin:0 auto;padding:20px 32px 64px}
+section{scroll-margin-top:48px;margin-bottom:28px}
+h2{font-size:18px;margin:8px 0 12px}
+h3{font-size:14px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 16px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-size:22px;font-weight:600}
+.tile .s{font-size:12px;color:var(--muted)}
+.scroll{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{position:sticky;top:0;z-index:1;background:#f0f2f5;text-align:left;font-weight:600;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:3px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.n{text-align:right}
+td.n{text-align:right;font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+td.w{white-space:normal}
+tr:hover td{background:#f6f9ff}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 18px;margin:0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+details>summary{cursor:pointer;font-weight:600;padding:4px 0}
+details>summary span{color:var(--muted);font-weight:400}
+.lo{background:#fef9c3}.mid{background:#fde4c3}.hi{background:#fecaca;font-weight:600}
+ul{margin:4px 0;padding-left:20px}li{margin:2px 0}
+.muted{color:var(--muted)}
+.table{margin-bottom:14px}details .table{margin:8px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ title }}<!-- {% if badge %} --><span class="badge {{ badge.kind }}">{{ badge.text }}</span><!-- {% endif %} --></h1>
+  <div class="sub">{{ subtitle }}</div>
+</header>
+<nav><!-- {% for s in sections %} --><a href="#s{{ loop.index }}">{{ s.title }}</a><!-- {% endfor %} --></nav>
+<main>
+<!-- {% for s in sections %} -->
+<section id="s{{ loop.index }}">
+<h2>{{ s.title }}</h2>
+<!-- {% for b in s.blocks %} -->
+<!-- {% if b.type == "tiles" %} -->
+<div class="tiles">
+<!-- {% for t in b["items"] %} -->
+  <div class="tile"><div class="k">{{ t.label }}</div><div class="v">{{ t.value }}</div><div class="s">{{ t.note }}</div></div>
+<!-- {% endfor %} -->
+</div>
+<!-- {% elif b.type == "facts" %} -->
+<div class="card"><dl>
+<!-- {% for f in b["items"] %} -->
+  <dt>{{ f.label }}</dt><dd>{{ f.value }}</dd>
+<!-- {% endfor %} -->
+</dl></div>
+<!-- {% elif b.type == "list" %} -->
+<details class="card" open><summary>{{ b.title }}</summary><ul>
+<!-- {% for i in b["items"] %} -->
+  <li>{{ i }}</li>
+<!-- {% endfor %} -->
+</ul></details>
+<!-- {% elif b.type == "figure" %} -->
+<div class="card"><div class="figure"></div><script type="application/json" class="figure-data">{{ b.figure | tojson }}</script></div>
+<!-- {% elif b.type == "table" %} -->
+<!-- {% if b.collapsed is not none %} --><details class="card" {{ "" if b.collapsed else "open" }}><summary>{{ b.title }}</summary>
+<!-- {% elif b.title %} --><h3>{{ b.title }}</h3><!-- {% endif %} -->
+<div class="scroll table"><table>
+  <tr><!-- {% for c in b.columns %} --><th class="{{ 'n' if c.align == 'right' else '' }}">{{ c.label }}</th><!-- {% endfor %} --></tr>
+<!-- {% for r in b.rows %} -->
+  <tr><!-- {% for cell in r.cells %} --><td class="{{ 'n' if b.columns[loop.index0].align == 'right' else '' }} {{ cell.shade }}">{{ cell.text }}</td><!-- {% endfor %} --></tr>
+<!-- {% endfor %} -->
+</table></div>
+<!-- {% if b.collapsed is not none %} --></details><!-- {% endif %} -->
+<!-- {% endif %} -->
+<!-- {% endfor %} -->
+</section>
+<!-- {% endfor %} -->
+</main>
+
+<script>
+const CONFIG = { displaylogo: false, responsive: true, toImageButtonOptions: { format: "png", scale: 2 } };
+const AXIS = { gridcolor: "#ebf0f8", linecolor: "#ebf0f8", zerolinecolor: "#ebf0f8", automargin: true };
+
+document.querySelectorAll(".figure-data").forEach(source => {
+  const text = source.textContent.trim();
+  const empty = text.startsWith("{" + "{");  // not rendered: the tag is still there
+  const figure = empty ? { data: [], layout: { title: { text: "figure" }, xaxis: AXIS, yaxis: AXIS } } : JSON.parse(text);
+  const given = figure.layout || {};
+  const layout = {
+    paper_bgcolor: "white", plot_bgcolor: "white", height: 420, hovermode: "closest", xaxis: AXIS, yaxis: AXIS, ...given,
+    margin: { l: 70, r: 20, t: 64, b: 40, ...given.margin },
+    font: { family: "system-ui, Segoe UI, sans-serif", size: 12, ...given.font },
+    title: { ...(typeof given.title === "string" ? { text: given.title } : given.title), x: 0.01, font: { size: 15 } },
+  };
+  const plot = source.parentNode.querySelector(".figure");
+  plot.style.height = layout.height + "px";
+  Plotly.newPlot(plot, figure.data, layout, CONFIG);
+});
+</script>
+</body>
+</html>

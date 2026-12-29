@@ -1,0 +1,487 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Input of templates/results.html",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lang",
+  "title",
+  "subtitle",
+  "sections"
+ ],
+ "properties": {
+  "lang": {
+   "type": "string"
+  },
+  "title": {
+   "type": "string"
+  },
+  "subtitle": {
+   "type": "string"
+  },
+  "sections": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "new_page",
+     "blocks"
+    ],
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "new_page": {
+      "type": "boolean"
+     },
+     "blocks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/block"
+      }
+     }
+    }
+   },
+   "minItems": 1
+  }
+ },
+ "$defs": {
+  "block": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "type": {
+     "enum": [
+      "text",
+      "list",
+      "table",
+      "chart",
+      "panels"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "text"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/text"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "list"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/list"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "table"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/table"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "chart"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/chart"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "panels"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/panels"
+     }
+    }
+   ]
+  },
+  "text": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "text",
+    "small"
+   ],
+   "properties": {
+    "type": {
+     "const": "text"
+    },
+    "text": {
+     "type": "string"
+    },
+    "small": {
+     "type": "boolean"
+    }
+   }
+  },
+  "list": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "title",
+    "items"
+   ],
+   "properties": {
+    "type": {
+     "const": "list"
+    },
+    "title": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "lead",
+       "text"
+      ],
+      "properties": {
+       "lead": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "table": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "title",
+    "columns",
+    "rows"
+   ],
+   "properties": {
+    "type": {
+     "const": "table"
+    },
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "columns": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "label",
+       "align",
+       "strong"
+      ],
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "align": {
+        "enum": [
+         "left",
+         "right"
+        ]
+       },
+       "strong": {
+        "type": "boolean"
+       }
+      }
+     },
+     "minItems": 1
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "cells"
+      ],
+      "properties": {
+       "cells": {
+        "type": "array",
+        "items": {
+         "type": [
+          "string",
+          "integer"
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "chart": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "legend",
+    "axis",
+    "band",
+    "line",
+    "rows"
+   ],
+   "properties": {
+    "type": {
+     "const": "chart"
+    },
+    "legend": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "minItems": 1,
+     "maxItems": 2
+    },
+    "axis": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "min",
+      "max",
+      "tick",
+      "label"
+     ],
+     "properties": {
+      "min": {
+       "type": "number"
+      },
+      "max": {
+       "type": "number"
+      },
+      "tick": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "label": {
+       "type": "string"
+      }
+     }
+    },
+    "band": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "line": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "label",
+       "points"
+      ],
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "points": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "value",
+          "error"
+         ],
+         "properties": {
+          "value": {
+           "type": "number"
+          },
+          "error": {
+           "type": "number",
+           "minimum": 0
+          }
+         }
+        }
+       }
+      }
+     },
+     "minItems": 1
+    }
+   }
+  },
+  "panels": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "title",
+    "x_label",
+    "y",
+    "off_scale_label",
+    "items"
+   ],
+   "properties": {
+    "type": {
+     "const": "panels"
+    },
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "x_label": {
+     "type": "string"
+    },
+    "y": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "min",
+      "max",
+      "tick"
+     ],
+     "properties": {
+      "min": {
+       "type": "number"
+      },
+      "max": {
+       "type": "number"
+      },
+      "tick": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      }
+     }
+    },
+    "off_scale_label": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "note",
+       "points",
+       "curve"
+      ],
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "note": {
+        "type": "string"
+       },
+       "points": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "x",
+         "y"
+        ],
+        "properties": {
+         "x": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          }
+         },
+         "y": {
+          "type": "array",
+          "items": {
+           "type": "number"
+          }
+         }
+        }
+       },
+       "curve": {
+        "anyOf": [
+         {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+           "x",
+           "y"
+          ],
+          "properties": {
+           "x": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           },
+           "y": {
+            "type": "array",
+            "items": {
+             "type": "number"
+            }
+           }
+          }
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      }
+     },
+     "minItems": 1
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,389 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Input of templates/report.html",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lang",
+  "title",
+  "subtitle",
+  "badge",
+  "sections"
+ ],
+ "properties": {
+  "lang": {
+   "type": "string"
+  },
+  "title": {
+   "type": "string"
+  },
+  "subtitle": {
+   "type": "string"
+  },
+  "badge": {
+   "anyOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "text",
+      "kind"
+     ],
+     "properties": {
+      "text": {
+       "type": "string"
+      },
+      "kind": {
+       "enum": [
+        "ok",
+        "no"
+       ]
+      }
+     }
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "sections": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "blocks"
+    ],
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "blocks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/block"
+      }
+     }
+    }
+   },
+   "minItems": 1
+  }
+ },
+ "$defs": {
+  "block": {
+   "type": "object",
+   "required": [
+    "type"
+   ],
+   "properties": {
+    "type": {
+     "enum": [
+      "tiles",
+      "facts",
+      "list",
+      "figure",
+      "table"
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "tiles"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/tiles"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "facts"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/facts"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "list"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/list"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "figure"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/figure"
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "table"
+       }
+      }
+     },
+     "then": {
+      "$ref": "#/$defs/table"
+     }
+    }
+   ]
+  },
+  "tiles": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "items"
+   ],
+   "properties": {
+    "type": {
+     "const": "tiles"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "label",
+       "value",
+       "note"
+      ],
+      "properties": {
+       "label": {
+        "type": [
+         "string",
+         "integer"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "integer"
+        ]
+       },
+       "note": {
+        "type": [
+         "string",
+         "integer"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "facts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "items"
+   ],
+   "properties": {
+    "type": {
+     "const": "facts"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "label",
+       "value"
+      ],
+      "properties": {
+       "label": {
+        "type": [
+         "string",
+         "integer"
+        ]
+       },
+       "value": {
+        "type": [
+         "string",
+         "integer"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "list": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "title",
+    "items"
+   ],
+   "properties": {
+    "type": {
+     "const": "list"
+    },
+    "title": {
+     "type": "string"
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "figure": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "figure"
+   ],
+   "properties": {
+    "type": {
+     "const": "figure"
+    },
+    "figure": {
+     "type": "object",
+     "required": [
+      "data",
+      "layout"
+     ],
+     "properties": {
+      "data": {
+       "type": "array"
+      },
+      "layout": {
+       "type": "object"
+      }
+     },
+     "description": "A Plotly figure."
+    }
+   }
+  },
+  "table": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "title",
+    "collapsed",
+    "columns",
+    "rows"
+   ],
+   "properties": {
+    "type": {
+     "const": "table"
+    },
+    "title": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "collapsed": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "columns": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "label",
+       "align"
+      ],
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "align": {
+        "enum": [
+         "left",
+         "right"
+        ]
+       }
+      }
+     },
+     "minItems": 1
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "cells"
+      ],
+      "properties": {
+       "cells": {
+        "type": "array",
+        "items": {
+         "anyOf": [
+          {
+           "type": [
+            "string",
+            "integer"
+           ]
+          },
+          {
+           "type": "object",
+           "additionalProperties": false,
+           "required": [
+            "text",
+            "shade"
+           ],
+           "properties": {
+            "text": {
+             "type": [
+              "string",
+              "integer"
+             ]
+            },
+            "shade": {
+             "enum": [
+              "",
+              "lo",
+              "mid",
+              "hi"
+             ]
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

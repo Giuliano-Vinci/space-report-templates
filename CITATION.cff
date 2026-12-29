@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "space-report-templates: report templates for space science and engineering"
+abstract: "Two HTML templates and a small renderer that turn results given as JSON into an interactive report and a printable A4 summary."
+authors:
+  - family-names: Vinci
+    given-names: Giuliano
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/Giuliano-Vinci/space-report-templates"
+keywords:
+  - space science
+  - space engineering
+  - report
+  - templates
+  - data visualization

@@ -1,0 +1,228 @@
+<!doctype html>
+<!-- {#
+Results summary: printable A4 template
+
+SPDX-License-Identifier: MIT-0
+Copyright (c) 2026 Giuliano Vinci
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+USAGE
+  Open this file in a browser to preview the empty layout, or render it with render.py, or call Jinja2 yourself:
+
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader("templates"), autoescape=True, undefined=jinja2.StrictUndefined)
+    page = env.get_template("results.html").render(**context)
+
+  Then print it to PDF:
+
+    chrome --headless --no-pdf-header-footer --virtual-time-budget=10000 --print-to-pdf=results.pdf results.html
+
+  Block tags sit inside HTML comments, so the raw file stays valid HTML.
+  This comment is a Jinja2 comment: it does not appear in rendered documents.
+
+CONTEXT, checked by schema/results.schema.json
+  Text may be markupsafe.Markup where it needs tags, for example Markup("H<sub>2</sub>O").
+
+  lang, title, subtitle   text; lang is a code such as "en"
+  sections                [{title, new_page, blocks}]; new_page starts the section on a new page
+  blocks, by type:
+    text                  {text, small}; small is for notes
+    list                  {title, items: [{lead, text}]}
+    table                 {title, columns: [{label, align, strong}], rows: [{cells: [text]}]}; title may be None;
+                          cells do not wrap: break a long one with Markup("...<br>...")
+    chart                 {legend: [text] (one or two), axis: {min, max, tick, label}, band: None or [from, to], line: None or number,
+                           rows: [{label, points: [{value, error}]}]}: horizontal bars around points, one point for each legend entry;
+                           band is shaded, line is drawn darker
+    panels                {title, x_label, y: {min, max, tick}, off_scale_label, items: [{name, note, points: {x, y}, curve}]}
+                          small plots, two in a row; curve is None or {x, y}; title may be None;
+                          points outside y are not drawn: their number is printed with off_scale_label
+#} -->
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }}</title>
+<!-- {# Inter typeface, SIL Open Font License 1.1. For offline use install Inter and remove this tag. #} -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@6.0.1/index.css">
+<style>
+:root{color-scheme:light;--fg:#191919;--muted:#666;--line:#e7e7e7;--zero:#c2c2c2;--band:#efefef;--s0:#257de0;--s1:#f47230}
+@page{size:A4;margin:15mm 16mm}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:14px/1.42 "Inter Variable",Inter,system-ui,"Segoe UI",sans-serif;color:var(--fg);background:#fff}
+@media screen{body{width:210mm;max-width:100%;margin:0 auto;padding:15mm 16mm}}
+h1{margin:0 0 8px;font-size:25px;line-height:1.25;font-weight:700}
+h2{margin:0 0 10px;font-size:18px;line-height:1.3;font-weight:700}
+h3{margin:28px 0 6px;font-size:14px;font-weight:700}
+p{margin:0 0 12px}
+sub,sup{line-height:0}
+.subtitle{color:var(--muted);margin-bottom:10px}
+.note{margin:10px 0 12px;font-size:11.6px;line-height:1.4;color:var(--muted)}
+.new-page{break-before:page}
+@media screen{.new-page{margin-top:56px}}
+table{width:100%;border-collapse:collapse;font-size:12.8px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;text-align:right;vertical-align:bottom;border-bottom:1px solid var(--line)}
+th{font-weight:600;border-bottom-color:var(--fg)}
+td{white-space:nowrap}
+th.left,td.left{text-align:left}
+td.strong{font-weight:700}
+tr,.chart,.panel{break-inside:avoid}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--s0)}
+.legend span+span::before{background:var(--s1)}
+.chart{display:grid;grid-template-columns:minmax(42px,max-content) minmax(0,1fr);column-gap:8px;margin-top:6px}
+/* Rows of 34 and an axis of 38, as in chart(): the labels follow the chart at any size. */
+.chart .labels{display:flex;flex-direction:column}
+.chart .labels div{flex:34 1 0;min-height:0;display:flex;align-items:center;justify-content:flex-end;font-size:12px;white-space:nowrap}
+.chart .labels::after{content:"";flex:38 1 0}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-size:9.5px;fill:var(--muted)}
+ul{margin:0;padding-left:19px}li{margin-bottom:5px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}
+.panel .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-left:34px;font-size:12px;white-space:nowrap}
+.panel .head span{font-size:10px;color:var(--muted)}
+.error{padding:8px;border:1px solid #b91c1c;color:#b91c1c;font-size:12px}
+</style>
+</head>
+<body>
+<h1>{{ title }}</h1>
+<p class="subtitle">{{ subtitle }}</p>
+
+<!-- {% for s in sections %} -->
+<section class="{{ 'new-page' if s.new_page else '' }}">
+<h2>{{ s.title }}</h2>
+<!-- {% for b in s.blocks %} -->
+<!-- {% if b.type == "text" %} -->
+<p class="{{ 'note' if b.small else '' }}">{{ b.text }}</p>
+<!-- {% elif b.type == "list" %} -->
+<h3>{{ b.title }}</h3>
+<ul>
+<!-- {% for i in b["items"] %} -->
+  <li><strong>{{ i.lead }}</strong> {{ i.text }}</li>
+<!-- {% endfor %} -->
+</ul>
+<!-- {% elif b.type == "table" %} -->
+<!-- {% if b.title %} --><h3>{{ b.title }}</h3><!-- {% endif %} -->
+<table>
+  <thead><tr><!-- {% for c in b.columns %} --><th class="{{ c.align }}">{{ c.label }}</th><!-- {% endfor %} --></tr></thead>
+  <tbody>
+<!-- {% for r in b.rows %} -->
+  <tr><!-- {% for cell in r.cells %} --><td class="{{ b.columns[loop.index0].align }} {{ 'strong' if b.columns[loop.index0].strong else '' }}">{{ cell }}</td><!-- {% endfor %} --></tr>
+<!-- {% endfor %} -->
+  </tbody>
+</table>
+<!-- {% elif b.type == "chart" %} -->
+<div class="legend"><!-- {% for l in b.legend %} --><span>{{ l }}</span><!-- {% endfor %} --></div>
+<div class="chart">
+  <div class="labels"><!-- {% for r in b.rows %} --><div><span>{{ r.label }}</span></div><!-- {% endfor %} --></div>
+  <div class="plot" data-kind="chart"><script type="application/json">{{ {"series": b.legend | length, "axis": b.axis, "band": b.band, "line": b.line, "rows": b.rows | map(attribute="points") | list} | tojson }}</script></div>
+</div>
+<!-- {% elif b.type == "panels" %} -->
+<!-- {% if b.title %} --><h3>{{ b.title }}</h3><!-- {% endif %} -->
+<div class="panels">
+<!-- {% for p in b["items"] %} -->
+  <div class="panel">
+    <div class="head"><strong>{{ p.name }}</strong><span>{{ p.note }}<i class="off" data-label="{{ b.off_scale_label }}"></i></span></div>
+    <div class="plot" data-kind="panel"><script type="application/json">{{ {"points": p.points, "curve": p.curve, "y": b.y, "label": b.x_label} | tojson }}</script></div>
+  </div>
+<!-- {% endfor %} -->
+</div>
+<!-- {% endif %} -->
+<!-- {% endfor %} -->
+</section>
+<!-- {% endfor %} -->
+
+<script>
+const el = (tag, attributes, text = "") =>
+  `<${tag} ${Object.entries(attributes).map(([k, v]) => `${k}="${v}"`).join(" ")}>${text}</${tag}>`;
+const number = v => { const n = Number(v.toPrecision(6)); return (n < 0 ? "\u2212" : "") + Math.abs(n); };
+const escaped = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const svg = (width, height, body) => `<svg viewBox="0 0 ${width} ${height}">${body}</svg>`;
+// Every multiple of `step` from `from` to `to`, safe from rounding.
+const ticks = (from, to, step) => {
+  if (!(to > from && step > 0)) throw new Error(`an axis needs min < max and tick > 0, found ${from}, ${to} and ${step}`);
+  const first = Math.ceil(from / step - 1e-9), last = Math.floor(to / step + 1e-9);
+  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => (first + i) * step);
+};
+
+function chart(plot, d) {
+  const { min, max, tick, label } = d.axis, W = 622, H = 34 * d.rows.length;
+  const marks = ticks(min, max, tick), X = v => 10 + (W - 20) * (v - min) / (max - min);
+  let s = d.band ? el("rect", { x: X(d.band[0]), y: 0, width: X(d.band[1]) - X(d.band[0]), height: H, fill: "var(--band)" }) : "";
+  for (const v of marks) {
+    s += el("line", { x1: X(v), x2: X(v), y1: 0, y2: H, stroke: "var(--line)" });
+    s += el("text", { x: X(v), y: H + 15, "text-anchor": "middle" }, number(v));
+  }
+  if (d.line !== null) s += el("line", { x1: X(d.line), x2: X(d.line), y1: 0, y2: H, stroke: "var(--zero)" });
+  s += el("text", { x: W / 2, y: H + 33, "text-anchor": "middle" }, escaped(label));
+  d.rows.forEach((row, i) => {
+    if (row.length !== d.series) throw new Error(`row ${i + 1} has ${row.length} points for ${d.series} legend entries`);
+    row.forEach((p, j) => {
+      if (p.value - p.error < min || p.value + p.error > max)
+        throw new Error(`row ${i + 1}: ${p.value} with error ${p.error} is outside the axis, from ${min} to ${max}`);
+      const y = 34 * i + 17 + (d.series === 1 ? 0 : 11.5 * j - 5.75), colour = `var(--s${j})`;
+      s += el("line", { x1: X(p.value - p.error), x2: X(p.value + p.error), y1: y, y2: y, stroke: colour, "stroke-width": 2 });
+      s += el("circle", { cx: X(p.value), cy: y, r: 4.8, fill: colour, stroke: "#fff", "stroke-width": 1.5 });
+    });
+  });
+  return svg(W, H + 38, s);
+}
+
+function panel(plot, d) {
+  for (const [name, c] of [["points", d.points], ["curve", d.curve]])
+    if (c && c.x.length !== c.y.length) throw new Error(`${name}: x has ${c.x.length} values and y has ${c.y.length}`);
+  const W = 328, H = 112, left = 34, top = 6, { min, max, tick } = d.y;
+  let lo = Infinity, hi = -Infinity;
+  for (const c of [d.points, d.curve]) if (c) for (const v of c.x) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (!(hi > lo)) { lo = 0; hi = 1; }
+  const X = v => left + (W - left) * (v - lo) / (hi - lo), Y = v => top + H * (max - v) / (max - min);
+  let s = "";
+  for (const v of ticks(min, max, tick)) {
+    s += el("line", { x1: left, x2: W, y1: Y(v), y2: Y(v), stroke: v === min ? "var(--zero)" : "var(--line)" });
+    s += el("text", { x: left - 5, y: Y(v) + 3, "text-anchor": "end" }, number(v));
+  }
+  const scale = 10 ** Math.floor(Math.log10(hi - lo)), step = [0.1, 0.2, 0.5, 1, 2].map(f => f * scale).find(f => (hi - lo) / f <= 6) || 5 * scale;
+  for (const v of ticks(lo, hi, step)) {
+    const edge = X(v) > W - 8;  // the last tick stays inside the page
+    s += el("text", { x: edge ? W : X(v), y: top + H + 13, "text-anchor": edge ? "end" : "middle" }, number(v));
+  }
+  s += el("text", { x: (left + W) / 2, y: top + H + 26, "text-anchor": "middle" }, escaped(d.label));
+  let off = 0;
+  d.points.y.forEach((v, i) => {
+    if (v < min || v > max) off++;
+    else s += el("circle", { cx: X(d.points.x[i]).toFixed(2), cy: Y(v).toFixed(2), r: 1.3, fill: "var(--s0)", "fill-opacity": 0.55 });
+  });
+  if (d.curve) {
+    const inside = d.curve.x.map((v, i) => `${X(v).toFixed(2)},${Y(Math.min(max, Math.max(min, d.curve.y[i]))).toFixed(2)}`);
+    s += el("polyline", { points: inside.join(" "), fill: "none", stroke: "var(--s1)", "stroke-width": 1.6 });
+  }
+  const mark = plot.closest(".panel").querySelector(".off");
+  if (off) mark.textContent = ` (${off} ${mark.dataset.label})`;
+  mark.style.fontStyle = "normal";
+  return svg(W, top + H + 30, s);
+}
+
+const BLANK = {
+  chart: { series: 1, axis: { min: 0, max: 1, tick: 0.2, label: "axis.label" }, band: null, line: null, rows: [[{ value: 0.5, error: 0.1 }]] },
+  panel: { points: { x: [], y: [] }, curve: null, y: { min: 0, max: 1, tick: 0.5 }, label: "x_label" },
+};
+document.querySelectorAll(".plot").forEach(plot => {
+  const text = plot.querySelector("script").textContent.trim(), kind = plot.dataset.kind;
+  const empty = text.startsWith("{" + "{");  // not rendered: the tag is still there
+  try {
+    plot.innerHTML = { chart, panel }[kind](plot, empty ? BLANK[kind] : JSON.parse(text));
+  } catch (error) {
+    plot.innerHTML = `<div class="error">${escaped(`Not drawn: ${error.message}`)}</div>`;
+  }
+});
+</script>
+</body>
+</html>
